@@ -17,7 +17,6 @@ if (!isset($_SESSION['id_user'])) {
         $r = mysqli_fetch_assoc($q);
         $_SESSION['id_user'] = $r['id_user'];
     } else {
-        // kalau tetap tidak ketemu, redirect ke login
         header("Location: login.php");
         exit;
     }
@@ -32,29 +31,25 @@ $error = '';
 
 // Proses form
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
-    // ambil & sanitize input
     $tanggal = mysqli_real_escape_string($conn, $_POST['tanggal'] ?? '');
     $id_pembeli = intval($_POST['id_pembeli'] ?? 0);
-    // terima decimal dengan koma atau titik
+
     $jumlah_kg = str_replace(',', '.', ($_POST['jumlah_kg'] ?? '0'));
     $jumlah_kg = floatval($jumlah_kg);
 
-    // bersihkan format rupiah dari input (hapus non-digit)
+    // ambil input harga
     $harga_raw = $_POST['harga_satuan'] ?? '';
     $harga_digits = preg_replace('/[^\d]/', '', $harga_raw);
     $harga_satuan = $harga_digits === '' ? 0 : floatval($harga_digits);
 
     $total = $jumlah_kg * $harga_satuan;
 
-    // validasi sederhana
     if (!$tanggal || $id_pembeli <= 0) {
         $error = "Tanggal dan Pembeli harus dipilih.";
     } else {
-        // insert ke tabel penjualan sesuai struktur: jumlah_kg, harga_satuan, total, id_pembeli, id_user
         $sql = "INSERT INTO penjualan (tanggal, jumlah_kg, harga_satuan, total, id_pembeli, id_user)
                 VALUES ('$tanggal', '$jumlah_kg', '$harga_satuan', '$total', $id_pembeli, $id_user)";
         if (mysqli_query($conn, $sql)) {
-            // redirect ke halaman list penjualan (penjualan.php)
             header("Location: penjualan.php");
             exit;
         } else {
@@ -101,7 +96,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             <select name="id_pembeli" id="id_pembeli" onchange="isiKiloan()" required>
                 <option value="">-- Pilih Pembeli --</option>
                 <?php
-                // reset pointer in case pembeli_result was used earlier
                 if ($pembeli_result) {
                     mysqli_data_seek($pembeli_result, 0);
                 }
@@ -120,7 +114,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                 </div>
 
                 <div class="col">
-                    <label for="harga_satuan">Harga Satuan (Rp)</label>
+                    <label for="harga_satuan">Harga Perkilo (Rp)</label>
                     <input type="text" name="harga_satuan" id="harga_satuan" placeholder="Rp 0" required>
                 </div>
             </div>
@@ -132,7 +126,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 </div>
 
 <script>
-/* isi otomatis jumlah kiloan dari atribut data-kiloan saat memilih pembeli */
 function isiKiloan(){
     var sel = document.getElementById('id_pembeli');
     var opt = sel.options[sel.selectedIndex];
@@ -140,17 +133,13 @@ function isiKiloan(){
     document.getElementById('jumlah_kg').value = kilo !== null ? kilo : '';
 }
 
-/* format harga input jadi Rp xxx.xxx (visual only) */
+// format harga input jadi Rp xxx.xxx
 var hargaInput = document.getElementById('harga_satuan');
 hargaInput.addEventListener('input', function(e){
-    var cursorPos = this.selectionStart;
     var v = this.value.replace(/[^\d]/g, '');
     if (!v) { this.value = ''; return; }
-    // format number
     var formatted = new Intl.NumberFormat('id-ID').format(parseInt(v,10));
     this.value = 'Rp ' + formatted;
-    // try to preserve caret roughly
-    // set cursor at end (simple and safe)
 });
 </script>
 </body>
